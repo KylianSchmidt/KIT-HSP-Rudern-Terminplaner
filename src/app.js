@@ -359,7 +359,10 @@ function Main({token}) {
     body = html`<p class="info">${STR.cancelled}</p>`;
   } else {
     body = html`${current.locked && html`<p class="banner">${STR.locked}</p>`}
-${shown.recommended.length > 0 && shown.others.length > 0 && html`<h3 class="sep first">${STR.recommended}</h3>`}
+      <${Pool} me=${me} rows=${inSession.filter((r) => r.boat_id === UNSURE_ID)}
+        disabled=${!writable(true)} busy=${busy.has(`${currentId}|${UNSURE_ID}`)}
+        onPick=${() => choose(UNSURE_ID, null, true)} />
+      ${shown.recommended.length > 0 && shown.others.length > 0 && html`<h3 class="sep first">${STR.recommended}</h3>`}
       ${shown.recommended.map(renderGroup)}
       ${shown.recommended.length > 0 && shown.others.length > 0 && html`<h3 class="sep">${STR.otherBoats}</h3>`}
       ${shown.others.map(renderGroup)}`;
@@ -544,6 +547,21 @@ function LevelBox({levels, hideOff, onLevel, onHideOff}) {
 function Dot({name, me}) {
   const mine = me !== '' && sameName(name, me);
   return html`<span class=${`dot${mine ? ' mine' : ''}`} title=${name}>${initials(name)}</span>`;
+}
+
+// "Noch ohne Wahl": tap to say you don't know yet which boat; shows everyone who did.
+function Pool({me, rows, disabled, busy, onPick}) {
+  const mine = me ? rows.find((r) => sameName(r.member_id, me)) : null;
+  return html`<section class="pool" aria-label=${STR.pool}>
+    <button type="button" class="any" aria-pressed=${mine ? 'true' : 'false'}
+      disabled=${disabled || busy} onClick=${onPick}>
+      <span class="what">${STR.pool}</span>
+      <span class="dots">${rows.length
+        ? rows.map((r) => html`<${Dot} key=${r.member_id} name=${r.member_id} me=${me} />`)
+        : html`<span class="dot empty" aria-hidden="true"></span>`}</span>
+      <span class="counter">[${rows.length}]</span>
+    </button>
+  </section>`;
 }
 
 function Group({group, me, rows, seated, places, fill, disabled, busy, reveal, onPick, children}) {
